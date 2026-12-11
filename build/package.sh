@@ -24,10 +24,10 @@ mkdir -p ../vendor
 # build deps
 sh bootstrap/build.sh
 sh csso/build.sh
+sh dompurify/build.sh
 sh markdown-it/build.sh
 sh marked/build.sh
 sh mathjax/build.sh
-sh mdc/build.sh
 sh mermaid/build.sh
 sh mithril/build.sh
 sh panzoom/build.sh

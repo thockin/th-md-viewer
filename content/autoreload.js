@@ -24,10 +24,9 @@
     if (location.protocol === 'file:') {
       chrome.runtime.sendMessage({
         message: 'autoreload',
-        location: location.href
       }, (res) => {
-        if (res.err) {
-          console.error(res.err)
+        if (!res || res.err) {
+          console.error(res && res.err)
           clearInterval(state.reload.interval)
         }
         else {
@@ -36,7 +35,9 @@
       })
     }
     else {
-      xhr.open('GET', location.href + '?preventCache=' + Date.now(), true)
+      var url = new URL(location.href)
+      url.searchParams.set('preventCache', String(Date.now()))
+      xhr.open('GET', url.toString(), true)
       try {
         xhr.send()
       }

@@ -60,7 +60,6 @@ var Popup = () => {
       compiler: {},
       content: {
         autoreload: 'Auto reload on file change',
-        emoji: 'Convert emoji :shortnames: into EmojiOne images',
         toc: 'Generate Table of Contents',
         mathjax: 'Render MathJax formulas',
         mermaid: 'Mermaid diagrams',
@@ -72,9 +71,11 @@ var Popup = () => {
 
   var events = {
     tab: (e) => {
-      state.tab = e.target.hash.replace('#tab-', '')
-      localStorage.setItem('tab', state.tab)
-      return false
+      e.preventDefault()
+      if (e.target.hash) {
+        state.tab = e.target.hash.replace('#tab-', '')
+        localStorage.setItem('tab', state.tab)
+      }
     },
 
     compiler: {
@@ -135,7 +136,7 @@ var Popup = () => {
       }, () => {
         chrome.runtime.sendMessage({message: 'popup'}, init)
         localStorage.removeItem('tab')
-        state._tabs.activeTabIndex = 0
+        state.tab = 'theme'
       })
     },
 
@@ -164,17 +165,7 @@ var Popup = () => {
 
   chrome.runtime.sendMessage({message: 'popup'}, init)
 
-  var oncreate = {
-    ripple: (vnode) => {
-      mdc.ripple.MDCRipple.attachTo(vnode.dom)
-    },
-    tabs: (vnode) => {
-      state._tabs = mdc.tabs.MDCTabBar.attachTo(vnode.dom)
-      setTimeout(() => {
-        state._tabs.activeTabIndex = state.tabs.indexOf(state.tab)
-      }, 250)
-    }
-  }
+  var oncreate = {}
 
   var onupdate = (tab, key) => (vnode) => {
     var value = tab === 'compiler' ? state.options[key]
@@ -205,12 +196,12 @@ var Popup = () => {
 
       // tabs
       m('nav.mdc-tab-bar m-tabs', {
-        oncreate: oncreate.tabs,
         onclick: events.tab
         },
         state.tabs.map((tab) =>
         m('a.mdc-tab', {
           href: '#tab-' + tab,
+          class: state.tab === tab ? 'mdc-tab--active' : '',
           },
           tab
         )),

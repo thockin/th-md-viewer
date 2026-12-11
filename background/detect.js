@@ -1,5 +1,5 @@
 
-md.detect = ({storage: {state}, inject}) => {
+md.detect = ({storage: {state, ready}, inject}) => {
 
   var onwakeup = true
 
@@ -29,57 +29,74 @@ md.detect = ({storage: {state}, inject}) => {
   var tab = (id, info, tab) => {
 
     if (info.status === 'loading') {
-      ff(id, info, (action) => {
-        if (action === 'noop') {
-          return
-        }
-        // try
-        chrome.scripting.executeScript({
-          target: {tabId: id},
-          func: () =>
-            JSON.stringify({
-              url: window.location.href,
-              header: document.contentType,
-              loaded: !!window.state,
-            })
-        }, (res) => {
-          if (chrome.runtime.lastError) {
-            // origin not allowed
+      ready.then(() => {
+        ff(id, info, (action) => {
+          if (action === 'noop') {
             return
           }
-
-          try {
-            var win = JSON.parse(res[0].result)
-            if (!win) {
+          // try
+          chrome.scripting.executeScript({
+            target: {tabId: id},
+            func: () =>
+              JSON.stringify({
+                url: window.location.href,
+                header: document.contentType,
+                loaded: !!window.state,
+              })
+          }, (res) => {
+            if (chrome.runtime.lastError || !res || !res[0]) {
+              // origin not allowed
               return
             }
-          }
-          catch (err) {
-            // JSON parse error
-            return
-          }
 
-          if (win.loaded) {
-            // anchor
-            return
-          }
+            try {
+              var win = JSON.parse(res[0].result)
+              if (!win) {
+                return
+              }
+            }
+            catch (err) {
+              // JSON parse error
+              return
+            }
 
-          if (detect(win.header, win.url)) {
-            if (onwakeup && chrome.webRequest) {
-              onwakeup = false
-              chrome.tabs.reload(id)
+            if (win.loaded) {
+              // anchor
+              return
             }
-            else {
-              inject(id)
+
+            if (detect(win.header, win.url)) {
+              if (onwakeup && chrome.webRequest) {
+                onwakeup = false
+                chrome.tabs.reload(id)
+              }
+              else {
+                inject(id)
+              }
             }
-          }
+          })
         })
       })
     }
   }
 
+  var matchPath = (pattern, pathname) => {
+    try {
+      return new RegExp(pattern).test(pathname)
+    }
+    catch (err) {
+      return false
+    }
+  }
+
   var detect = (content, url) => {
-    var location = new URL(url)
+    var location
+    try {
+      location = new URL(url)
+    }
+    catch (err) {
+      return undefined
+    }
 
     var origin =
       state.origins[location.origin] ||
@@ -96,14 +113,17 @@ md.detect = ({storage: {state}, inject}) => {
 
       state.origins['*://*']
 
+    var isMarkdownHeader = /\btext\/(?:(?:(?:x-)?markdown)|plain)\b/i.test(content)
+    var isMarkdownPath = origin && origin.match ? matchPath(origin.match, location.pathname) : false
+
     return (
-      (origin && origin.header && origin.path && origin.match && /\btext\/(?:(?:(?:x-)?markdown)|plain)\b/i.test(content) && new RegExp(origin.match).test(location.href)) ||
-      (origin && origin.header && !origin.path && /\btext\/(?:(?:(?:x-)?markdown)|plain)\b/i.test(content)) ||
-      (origin && origin.path && origin.match && !origin.header && new RegExp(origin.match).test(location.href))
+      (origin && origin.header && origin.path && isMarkdownHeader && isMarkdownPath) ||
+      (origin && origin.header && !origin.path && isMarkdownHeader) ||
+      (origin && origin.path && !origin.header && isMarkdownPath)
         ? origin
         : undefined
     )
   }
 
-  return {tab}
+  return {tab, detect}
 }

@@ -1,25 +1,33 @@
 #!/bin/bash
+set -e
 
 # set current working directory to directory of the shell script
 cd "$(dirname "$0")"
 
 # before
-npm ci 2> /dev/null || npm i
+npm ci --no-audit --no-fund
 
 # copy
-# https://github.com/mathjax/MathJax#reducing-the-size-of-the-components-directory
+mkdir -p ../../vendor/mathjax/ui
+mkdir -p ../../vendor/mathjax/extensions
+mkdir -p ../../vendor/mathjax/fonts
+mkdir -p ../../vendor/mathjax/dynamic
 
 # tex-mml-chtml.js
-mkdir -p ../../vendor/mathjax
-cp node_modules/mathjax/es5/tex-mml-chtml.js ../../vendor/mathjax
+cp node_modules/mathjax/tex-mml-chtml.js ../../vendor/mathjax/
+
+# ui/safe.js
+cp node_modules/mathjax/ui/safe.js ../../vendor/mathjax/ui/
 
 # extensions/
-mkdir -p ../../vendor/mathjax/extensions
-cp node_modules/mathjax/es5/input/tex/extensions/*.js ../../vendor/mathjax/extensions/
+cp node_modules/mathjax/input/tex/extensions/*.js ../../vendor/mathjax/extensions/
 
-# fonts/
-mkdir -p ../../vendor/mathjax/fonts
-cp node_modules/mathjax/es5/output/chtml/fonts/woff-v2/*.woff ../../vendor/mathjax/fonts
+# fonts/ (MathJax v4 NewCM woff2 + dynamic tables)
+cp node_modules/@mathjax/mathjax-newcm-font/chtml/woff2/*.woff2 ../../vendor/mathjax/fonts/
+cp node_modules/@mathjax/mathjax-newcm-font/chtml/dynamic/*.js ../../vendor/mathjax/dynamic/
+
+# remove webpack's `new Function("return this")()` fallback for strict MV3 CSP
+node fix-csp-issue.js ../../vendor/mathjax
 
 # after
 rm -rf node_modules/

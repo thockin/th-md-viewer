@@ -13,7 +13,10 @@ md.inject = ({storage: {state}}) => (id) => {
       icon: state.settings.icon,
     }],
     func: (_args) => {
-      document.querySelector('pre').style.visibility = 'hidden'
+      var pre = document.querySelector('pre')
+      if (pre) {
+        pre.style.visibility = 'hidden'
+      }
       args = _args
     },
     injectImmediately: true
@@ -31,8 +34,8 @@ md.inject = ({storage: {state}}) => (id) => {
     target: {tabId: id},
     files: [
       '/vendor/mithril.min.js',
+      '/vendor/purify.min.js',
       state.content.syntax && ['/vendor/prism.min.js', '/vendor/prism-autoloader.min.js', '/content/prism.js'],
-      state.content.emoji && '/content/emoji.js',
       state.content.mermaid && ['/vendor/mermaid.min.js', '/vendor/panzoom.min.js', '/content/mermaid.js'],
       state.content.mathjax && ['/content/mathjax.js', '/vendor/mathjax/tex-mml-chtml.js'],
       '/content/index.js',

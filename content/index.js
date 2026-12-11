@@ -54,9 +54,58 @@ var state = {
   }
 }
 
+var sanitize = (() => {
+  var allowedCheckboxAttrs = new Set(['type', 'checked', 'disabled', 'class'])
+  var safeTextAlignRe = /^\s*text-align\s*:\s*(left|center|right|start|end)\s*;?\s*$/i
+
+  DOMPurify.addHook('uponSanitizeElement', (node) => {
+    if (node.nodeName === 'INPUT') {
+      if ((node.getAttribute('type') || '').toLowerCase() !== 'checkbox') {
+        if (node.parentNode) {
+          node.parentNode.removeChild(node)
+        }
+        return
+      }
+      Array.from(node.attributes).forEach((attr) => {
+        if (!allowedCheckboxAttrs.has(attr.name.toLowerCase())) {
+          node.removeAttribute(attr.name)
+        }
+      })
+      node.setAttribute('disabled', '')
+    }
+  })
+
+  DOMPurify.addHook('uponSanitizeAttribute', (node, data) => {
+    if (data.attrName === 'style') {
+      var match = safeTextAlignRe.exec(data.attrValue)
+      if (match) {
+        data.attrValue = 'text-align:' + match[1].toLowerCase()
+      }
+      else {
+        data.keepAttr = false
+      }
+    }
+  })
+
+  var config = {
+    USE_PROFILES: {html: true},
+    ADD_TAGS: ['input'],
+    ADD_ATTR: ['type', 'checked', 'disabled'],
+    FORBID_TAGS: [
+      'style', 'script', 'iframe', 'object', 'embed',
+      'form', 'link', 'meta', 'base', 'textarea', 'select',
+      'button', 'noscript', 'template'
+    ],
+    ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i,
+    SANITIZE_DOM: true,
+  }
+
+  return (html) => DOMPurify.sanitize(html, config)
+})()
+
 chrome.runtime.onMessage.addListener((req, sender, sendResponse) => {
   if (req.message === 'reload') {
-    location.reload(true)
+    location.reload()
   }
   else if (req.message === 'theme') {
     state.theme = req.theme
@@ -119,27 +168,35 @@ var render = (md) => {
     compiler: state.compiler,
     markdown: frontmatter(state.markdown)
   }, (res) => {
-    state.html = res.html
-    if (state.content.emoji) {
-      state.html = emojinator(state.html)
+    if (!res || typeof res.html !== 'string') {
+      return
     }
+    var clean = sanitize(res.html)
+    var doc = new DOMParser().parseFromString(clean, 'text/html')
+
     if (state.content.mermaid) {
-      state.html = state.html.replace(
-        /<code class="language-(?:mermaid|mmd)">/gi,
-        '<code class="mermaid">'
-      )
+      doc.querySelectorAll('code.language-mermaid, code.language-mmd').forEach((el) => {
+        el.classList.remove('language-mermaid', 'language-mmd')
+        el.classList.add('mermaid')
+      })
     }
+
     if (state.content.toc) {
-      state.toc = toc.render(state.html)
+      state.toc = sanitize(toc.render(doc))
     }
-    state.html = anchors(state.html)
+
+    anchors(doc)
+    state.html = sanitize(doc.body.innerHTML)
     m.redraw()
   })
 }
 
 function mount () {
-  $('pre').style.display = 'none'
-  var md = $('pre').innerText
+  var pre = $('pre')
+  var md = pre ? pre.textContent : ''
+  if (pre) {
+    pre.style.display = 'none'
+  }
   favicon()
 
   m.mount($('body'), {
@@ -179,7 +236,7 @@ function mount () {
         if (state.raw) {
           if (state.content.syntax) {
             dom.push(m('#_markdown', {oncreate: oncreate.html, onupdate: onupdate.html, class: theme},
-              m.trust(`<pre class="language-md"><code class="language-md">${_escape(state.markdown)}</code></pre>`)
+              m('pre.language-md', m('code.language-md', state.markdown))
             ))
           }
           else {
@@ -207,31 +264,42 @@ function mount () {
   })
 }
 
-var anchors = (html) =>
-  html.replace(/(<h[1-6] id="(.*?)">)/g, (header, _, id) =>
-    header +
-    '<a class="anchor" name="' + id + '" href="#' + id + '">' +
-    '<span class="octicon octicon-link"></span></a>'
-  )
+var anchors = (doc) => {
+  doc.querySelectorAll('h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]').forEach((h) => {
+    var id = h.getAttribute('id')
+    if (!id) return
+    var a = doc.createElement('a')
+    a.className = 'anchor'
+    a.setAttribute('href', '#' + id)
+    var span = doc.createElement('span')
+    span.className = 'octicon octicon-link'
+    a.appendChild(span)
+    h.insertBefore(a, h.firstChild)
+  })
+}
 
-var toc = (() => {
-  var walk = (regex, string, group, result = [], match = regex.exec(string)) =>
-    !match ? result : walk(regex, string, group, result.concat(!group ? match[1] :
-      group.reduce((all, name, index) => (all[name] = match[index + 1], all), {})))
-  return {
-    render: (html) =>
-      walk(
-        /<h([1-6]) id="(.*?)">(.*?)<\/h[1-6]>/gs,
-        html,
-        ['level', 'id', 'title']
-      )
-      .reduce((toc, {id, title, level}) => toc +=
-        '<div class="_ul">'.repeat(level) +
-        '<a href="#' + id + '">' + title.replace(/<a[^>]+>/g, '').replace(/<\/a>/g, '') + '</a>' +
-        '</div>'.repeat(level)
-      , '')
+var toc = {
+  render: (doc) => {
+    var root = doc.createElement('div')
+    doc.querySelectorAll('h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]').forEach((h) => {
+      var level = parseInt(h.tagName.slice(1), 10)
+      var id = h.getAttribute('id')
+      if (!id) return
+      var container = root
+      for (var i = 0; i < level; i++) {
+        var ul = doc.createElement('div')
+        ul.className = '_ul'
+        container.appendChild(ul)
+        container = ul
+      }
+      var a = doc.createElement('a')
+      a.setAttribute('href', '#' + id)
+      a.textContent = h.textContent
+      container.appendChild(a)
+    })
+    return root.innerHTML
   }
-})()
+}
 
 var frontmatter = (md) => {
   if (/^-{3}[\s\S]+?-{3}/.test(md)) {
@@ -253,13 +321,6 @@ var favicon = () => {
   favicon.href = chrome.runtime.getURL(`/icons/${state.icon}/16x16.png`)
   $('head').appendChild(favicon)
 }
-
-var _escape = (str) =>
-  str.replace(/[&<>]/g, (tag) => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;'
-  }[tag] || tag))
 
 if (document.readyState === 'complete') {
   mount()

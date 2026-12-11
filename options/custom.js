@@ -69,11 +69,7 @@ var Custom = () => {
     }
   }
 
-  var oncreate = {
-    ripple: (vnode) => {
-      mdc.ripple.MDCRipple.attachTo(vnode.dom)
-    }
-  }
+  var oncreate = {}
 
   var onupdate = {}
 

@@ -1,10 +1,11 @@
 #!/bin/bash
+set -e
 
 # set current working directory to directory of the shell script
 cd "$(dirname "$0")"
 
 # before
-npm ci 2> /dev/null || npm i
+npm ci --no-audit --no-fund
 mkdir -p tmp
 
 # markdown-it.min.js

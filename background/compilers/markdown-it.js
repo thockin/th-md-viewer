@@ -4,7 +4,7 @@ var md = {compilers: {}}
 md.compilers['markdown-it'] = (() => {
   var defaults = {
     breaks: false,
-    html: true,
+    html: false,
     linkify: true,
     typographer: false,
     xhtmlOut: false,
@@ -25,7 +25,7 @@ md.compilers['markdown-it'] = (() => {
 
   var description = {
     breaks: 'Convert \\n in paragraphs into <br>',
-    html: 'Enable HTML tags in source',
+    html: 'Enable HTML tags in source (sanitized)',
     linkify: 'Autoconvert URL-like text to links',
     typographer: 'Enable some language-neutral replacement + quotes beautification',
     xhtmlOut: 'Use / to close single tags (<br />)',

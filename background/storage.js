@@ -13,42 +13,44 @@ md.storage = ({compilers}) => {
     Object.assign(state, options)
   }
 
-  chrome.storage.sync.get((res) => {
-    md.storage.bug(res)
+  var ready = new Promise((resolve) => {
+    chrome.storage.sync.get((res) => {
+      md.storage.bug(res)
 
-    Object.assign(state, JSON.parse(JSON.stringify(
-      !Object.keys(res).length ? defaults : res)))
+      Object.assign(state, JSON.parse(JSON.stringify(
+        !Object.keys(res).length ? defaults : res)))
 
-    // in case of new providers from the compilers branch
-    Object.keys(compilers).forEach((compiler) => {
-      if (!state[compiler]) {
-        state[compiler] = compilers[compiler].defaults
-      }
+      // in case of new providers from the compilers branch
+      Object.keys(compilers).forEach((compiler) => {
+        if (!state[compiler]) {
+          state[compiler] = JSON.parse(JSON.stringify(compilers[compiler].defaults))
+        }
+      })
+
+      // mutate
+      md.storage.migrations(state)
+
+      set(state).then(resolve, resolve)
     })
-
-    // mutate
-    md.storage.migrations(state)
-
-    set(state)
   })
 
-  return {defaults, state, set}
+  return {defaults, state, set, ready}
 }
 
 md.storage.defaults = (compilers) => {
-  var match = '\\.(?:markdown|mdown|mkdn|md|mkd|mdwn|mdtxt|mdtext|text)(?:#.*|\\?.*)?$'
+  var match = '\\.(?:markdown|mdown|mkdn|md|mkd|mdwn|mdtxt|mdtext|text)$'
 
   var defaults = {
     theme: 'github',
     compiler: 'markdown-it',
     raw: false,
     match,
+    _hardened: true,
     themes: {
       width: 'auto',
     },
     content: {
       autoreload: false,
-      emoji: false,
       mathjax: false,
       mermaid: false,
       syntax: true,
@@ -72,7 +74,7 @@ md.storage.defaults = (compilers) => {
   }
 
   Object.keys(compilers).forEach((compiler) => {
-    defaults[compiler] = compilers[compiler].defaults
+    defaults[compiler] = JSON.parse(JSON.stringify(compilers[compiler].defaults))
   })
 
   return defaults
@@ -80,12 +82,22 @@ md.storage.defaults = (compilers) => {
 
 md.storage.bug = (res) => {
   // reload extension bug
+  if (!res || !res.origins) {
+    return
+  }
+  var required = chrome.runtime.getManifest().host_permissions || []
   chrome.permissions.getAll((permissions) => {
     var origins = Object.keys(res.origins || {})
-    chrome.permissions.remove({
-      origins: permissions.origins
-        .filter((origin) => origins.indexOf(origin.slice(0, -2)) === -1)
-    })
+    var stale = (permissions.origins || [])
+      .filter((origin) =>
+        required.indexOf(origin) === -1 &&
+        origins.indexOf(origin.slice(0, -2)) === -1
+      )
+    if (stale.length) {
+      chrome.permissions.remove({origins: stale}, () => {
+        void chrome.runtime.lastError
+      })
+    }
   })
 }
 
@@ -192,5 +204,28 @@ md.storage.migrations = (state) => {
       theme: '',
       color: 'auto'
     }
+  }
+  // v5.3 -> v5.4 (hardening & emoji removal)
+  if (state.content && state.content.emoji !== undefined) {
+    delete state.content.emoji
+  }
+  if (!state._hardened) {
+    var oldMatch = '\\.(?:markdown|mdown|mkdn|md|mkd|mdwn|mdtxt|mdtext|text)(?:#.*|\\?.*)?$'
+    var newMatch = '\\.(?:markdown|mdown|mkdn|md|mkd|mdwn|mdtxt|mdtext|text)$'
+    if (state.match === oldMatch) {
+      state.match = newMatch
+    }
+    Object.keys(state.origins || {}).forEach((origin) => {
+      if (state.origins[origin].match === oldMatch) {
+        state.origins[origin].match = newMatch
+      }
+    })
+    if (state['markdown-it']) {
+      state['markdown-it'].html = false
+    }
+    if (state.remark) {
+      state.remark.sanitize = true
+    }
+    state._hardened = true
   }
 }

@@ -18,7 +18,6 @@
 - Table of Contents (ToC)
 - MathJax formulas ([mathjax])
 - Mermaid diagrams ([mermaid])
-- Convert emoji shortnames (icons provided free by [EmojiOne][emojione])
 - Remember scroll position
 - Markdown Content-Type detection
 - Configurable Markdown file path detection
@@ -96,7 +95,7 @@ Full **CommonMark** support including **GFM** tables and strikethrough **+**
 | **cjk**        | `false` | Suppress linebreaks between east asian characters
 | **deflist**    | `false` | Definition list `<dl>`
 | **footnote**   | `false` | Footnotes `[^1]` `[^1]: a`
-| **html**       | **`true`**  | Enable HTML tags in source
+| **html**       | `false` | Enable HTML tags in source (sanitized via DOMPurify)
 | **ins**        | `false` | Inserted text `++a++` `<ins>`
 | **linkify**    | **`true`**  | Autoconvert URL-like text to links
 | **mark**       | `false` | Marked text `==a==` `<mark>`
@@ -113,7 +112,6 @@ Full **CommonMark** support including **GFM** tables and strikethrough **+**
 | Option         | Default | Description
 | :-             | :-:     | :-
 | **autoreload** | `false` | Auto reload on file change
-| **emoji**      | `false` | Convert emoji `:shortnames:` into EmojiOne images
 | **mathjax**    | `false` | Render MathJax formulas
 | **mermaid**    | `false` | Render Mermaid diagrams
 | **syntax**     | **`true`**  | Syntax highlighted fenced code blocks
@@ -125,13 +123,6 @@ When enabled the extension will make a GET request every second to markdown file
 
 - `file:///` URLs
 - any host that resolves to localhost IPv4 `127.0.0.1` or IPv6 `::1`
-
-## Emoji
-
-Convert emoji :shortnames: into EmojiOne images:
-
-- Emoji shortnames like `:smile:` will be converted to :smile: using EmojiOne images.
-- Currently unicode symbols like `😄` and ASCII emoji like `:D` are not supported.
 
 ## MathJax
 
@@ -240,14 +231,9 @@ When this option is enabled the extension will check if the `content-type` heade
 
 When this option is enabled the extension will check if the page URL matches the Path Matching RegExp.
 
-The default regular expression is: `\.(?:markdown|mdown|mkdn|md|mkd|mdwn|mdtxt|mdtext|text)(?:#.*|\?.*)?$`
+The default regular expression is: `\.(?:markdown|mdown|mkdn|md|mkd|mdwn|mdtxt|mdtext|text)$`
 
-It is a simple regular expression that matches URLs ending with:
-
-- markdown file extension: `\.(?:markdown|mdown|mkdn|md|mkd|mdwn|mdtxt|mdtext|text)`
-- and optionally a hash or a querystring after that: `(?:#.*|\?.*)?`
-
-> The `?:` used in `(?:match)` stands for *non-capturing group* and it is there for performance reasons.
+It is a simple regular expression matched against the URL pathname ending with a markdown file extension.
 
 You can modify the path matching regular expression for each enabled origin. The settings are being updated as you type.
 
@@ -375,7 +361,6 @@ SOFTWARE.
   [showdown]: https://github.com/showdownjs/showdown
   [remarkable]: https://github.com/jonschlinkert/remarkable
 
-  [emojione]: https://emojione.com
   [mathjax]: https://www.mathjax.org
   [mermaid]: https://mermaid.js.org
   [prism]: https://prismjs.com

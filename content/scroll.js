@@ -1,15 +1,21 @@
 
 var scroll = (() => {
+  function waitFor (check, maxMs) {
+    return new Promise((resolve) => {
+      var elapsed = 0
+      var timeout = setInterval(() => {
+        elapsed += 50
+        if (check() || elapsed >= maxMs) {
+          clearInterval(timeout)
+          resolve()
+        }
+      }, 50)
+    })
+  }
+
   function onload (done) {
     Promise.all([
-      new Promise((resolve) => {
-        var timeout = setInterval(() => {
-          if (document.styleSheets.length) {
-            clearInterval(timeout)
-            resolve()
-          }
-        }, 0)
-      }),
+      waitFor(() => document.styleSheets.length > 0, 2000),
       new Promise((resolve) => {
         var images = Array.from(document.querySelectorAll('img'))
         if (!images.length) {
@@ -20,7 +26,18 @@ var scroll = (() => {
             new Promise((resolve) => {
               var loaded = 0
               images.forEach((img) => {
+                if (img.complete) {
+                  if (++loaded === images.length) {
+                    resolve()
+                  }
+                  return
+                }
                 img.addEventListener('load', () => {
+                  if (++loaded === images.length) {
+                    resolve()
+                  }
+                }, {once: true})
+                img.addEventListener('error', () => {
                   if (++loaded === images.length) {
                     resolve()
                   }
@@ -46,13 +63,7 @@ var scroll = (() => {
           resolve()
         }
         else {
-          var timeout = setInterval(() => {
-            var svg = Array.from(document.querySelectorAll('code.mermaid svg'))
-            if (diagrams.length === svg.length) {
-              clearInterval(timeout)
-              resolve()
-            }
-          }, 50)
+          waitFor(() => typeof mmd !== 'undefined' && mmd.loaded, 5000).then(resolve)
         }
       }),
       new Promise((resolve) => {
@@ -60,12 +71,7 @@ var scroll = (() => {
           resolve()
         }
         else {
-          var timeout = setInterval(() => {
-            if (mj.loaded) {
-              clearInterval(timeout)
-              resolve()
-            }
-          }, 50)
+          waitFor(() => typeof mj !== 'undefined' && mj.loaded, 5000).then(resolve)
         }
       })
     ]).then(done)

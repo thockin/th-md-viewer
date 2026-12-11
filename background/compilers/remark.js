@@ -3,7 +3,7 @@ md.compilers.remark = (() => {
   var defaults = {
     breaks: false,
     gfm: true,
-    sanitize: false,
+    sanitize: true,
   }
 
   var description = {

@@ -11,7 +11,9 @@ md.webrequest = ({storage: {state}}) => {
   var onCompleted = ({ip, tabId}) => {
     if (ip && ip !== '127.0.0.1' && ip !== '::1') {
       setTimeout(() => {
-        chrome.tabs.sendMessage(tabId, {message: 'autoreload'})
+        chrome.tabs.sendMessage(tabId, {message: 'autoreload'}, () => {
+          void chrome.runtime.lastError
+        })
       }, 500)
     }
   }
@@ -19,9 +21,11 @@ md.webrequest = ({storage: {state}}) => {
   var webrequest = () => {
     if (state.content.autoreload && !chrome.webRequest) {
       // request permissions
-      chrome.permissions.request({permissions}, () => {
-        // add listener
-        chrome.webRequest.onCompleted.addListener(onCompleted, filter)
+      chrome.permissions.request({permissions}, (granted) => {
+        if (granted && chrome.webRequest) {
+          // add listener
+          chrome.webRequest.onCompleted.addListener(onCompleted, filter)
+        }
       })
     }
     else if (!state.content.autoreload && chrome.webRequest) {
@@ -29,6 +33,7 @@ md.webrequest = ({storage: {state}}) => {
       chrome.webRequest.onCompleted.removeListener(onCompleted)
       // remove permissions
       chrome.permissions.remove({permissions}, () => {
+        void chrome.runtime.lastError
         chrome.webRequest = null
       })
     }

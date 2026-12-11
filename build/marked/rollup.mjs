@@ -5,8 +5,8 @@ import node from 'rollup-plugin-polyfill-node'
 
 
 export default {
-  context: 'window',
-  moduleContext: {id: 'window'},
+  context: 'globalThis',
+  moduleContext: {id: 'globalThis'},
 
   plugins: [
     common(),

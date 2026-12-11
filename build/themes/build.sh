@@ -1,4 +1,5 @@
 #!/bin/bash
+set -e
 
 browser=$1
 
@@ -6,8 +7,15 @@ browser=$1
 cd "$(dirname "$0")"
 
 # before
-npm ci 2> /dev/null || npm i
-git -c https.proxy="" clone --depth 1 --branch v0.1.0 https://github.com/gadenbuie/cleanrmd.git
+npm ci --no-audit --no-fund
+rm -rf cleanrmd/
+mkdir -p cleanrmd
+# Pin cleanrmd v0.1.0 to exact immutable commit SHA
+CLEANRMD_SHA="5e6f0851e018074504d8176b42b88aea3b00464d"
+git -C cleanrmd init -q
+git -C cleanrmd remote add origin https://github.com/gadenbuie/cleanrmd.git
+git -C cleanrmd fetch --depth 1 -q origin "$CLEANRMD_SHA"
+git -C cleanrmd checkout -q FETCH_HEAD
 mkdir -p ../../themes
 
 # minify

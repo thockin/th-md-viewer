@@ -340,22 +340,11 @@ svg[id^=mermaid] text {
   stroke: none !important;
 }
 
-/*emojione*/
-.emojione {
-  /* Emoji Sizing */
-  font-size: inherit;
-  height: 3ex;
-  width: 3.1ex;
-  min-height: 20px;
-  min-width: 20px;
-
-  /* Inline alignment adjust the margins  */
-  display: inline-block;
-  margin: -.2ex .15em .2ex;
-  line-height: normal;
-  vertical-align: middle;
+.mermaid-error {
+  color: #cf222e;
+  font-weight: 600;
+  margin-bottom: 8px;
 }
-img.emojione {
-  /* prevent img stretch */
-  width: auto;
+._color-dark .mermaid-error {
+  color: #f85149;
 }

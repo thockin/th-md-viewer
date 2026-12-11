@@ -42,7 +42,7 @@ var Origins = () => {
     },
 
     add: (all) => () => {
-      if (!all && !state.host && !['https', 'http', '*'].includes(state.scheme)) {
+      if (!all && (!state.host || !['https', 'http', '*'].includes(state.scheme))) {
         return
       }
       var origin = all ? '*://*' : `${state.scheme}://${state.domain}`
@@ -118,14 +118,7 @@ var Origins = () => {
     },
   }
 
-  var oncreate = {
-    ripple: (vnode) => {
-      mdc.ripple.MDCRipple.attachTo(vnode.dom)
-    },
-    textfield: (vnode) => {
-      mdc.textfield.MDCTextField.attachTo(vnode.dom)
-    }
-  }
+  var oncreate = {}
 
   var onupdate = {
     header: (origin) => (vnode) => {

@@ -2,17 +2,11 @@
 md.xhr = () => {
 
   var get = (url, done) => {
-    ;(async () => {
-      await new Promise(async (resolve, reject) => {
-        try {
-          var res = await fetch(url + '?preventCache=' + Date.now())
-          done(null, await res.text())
-        }
-        catch (err) {
-          done(err)
-        }
-      })
-    })()
+    var cleanUrl = String(url).split('#')[0]
+    fetch(cleanUrl, {cache: 'no-store'})
+      .then((res) => res.text())
+      .then((text) => done(null, text))
+      .catch((err) => done(err ? (err.message || String(err)) : 'Fetch failed'))
   }
 
   return {get}
