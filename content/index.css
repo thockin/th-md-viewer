@@ -32,6 +32,7 @@ details summary {
   html body._toc-left { padding-left: 0px !important; }
   html body._toc-right { padding-right: 0px !important; }
   #_toc { display: none; }
+  .mermaid-controls { display: none !important; }
   /*fix github themes auto*/
   body._theme-github .markdown-body { border: 0; padding: 20px; }
   body._theme-github-dark .markdown-body { border: 0; padding: 20px; }
@@ -326,13 +327,119 @@ body._toc-right { padding-right: 300px !important; }
 
 /*resize*/
 pre:has(> code.mermaid) {
+  position: relative;
   resize: vertical;
+}
+pre.mermaid-container {
+  overflow: hidden !important;
 }
 /*pan/zoom*/
 .markdown-body code.mermaid,
 .markdown-theme code.mermaid {
   display: block;
   height: 100%;
+}
+
+/*zoom controls*/
+.mermaid-controls {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 6px;
+  border: 1px solid #d0d7de;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  opacity: 0.78;
+  transition: opacity 0.15s ease;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+}
+.mermaid-controls:hover,
+pre.mermaid-expanded .mermaid-controls {
+  opacity: 1;
+}
+.mermaid-btn {
+  appearance: none;
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  color: #24292f !important;
+  width: auto !important;
+  min-width: 26px !important;
+  height: 24px !important;
+  min-height: 0 !important;
+  padding: 0 6px !important;
+  margin: 0 !important;
+  border-radius: 4px !important;
+  font-size: 13px !important;
+  line-height: 24px !important;
+  font-weight: 600 !important;
+  cursor: pointer;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+}
+.mermaid-btn:hover {
+  background: rgba(175, 184, 193, 0.25) !important;
+}
+.mermaid-btn:active {
+  background: rgba(175, 184, 193, 0.4) !important;
+}
+.mermaid-zoom-level {
+  min-width: 44px !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  font-variant-numeric: tabular-nums;
+}
+
+._color-dark .mermaid-controls {
+  border-color: #30363d;
+  background: rgba(22, 27, 34, 0.92);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+._color-dark .mermaid-btn {
+  color: #c9d1d9 !important;
+}
+._color-dark .mermaid-btn:hover {
+  background: rgba(110, 118, 129, 0.3) !important;
+}
+._color-dark .mermaid-btn:active {
+  background: rgba(110, 118, 129, 0.45) !important;
+}
+
+/*expanded diagram overlay*/
+pre.mermaid-expanded {
+  position: fixed !important;
+  inset: 16px !important;
+  z-index: 99999 !important;
+  width: auto !important;
+  height: auto !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 16px !important;
+  resize: none !important;
+  background-color: #f6f8fa !important;
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.55), 0 8px 32px rgba(0, 0, 0, 0.35) !important;
+  border-radius: 8px !important;
+}
+._color-dark pre.mermaid-expanded {
+  background-color: #161b22 !important;
+}
+pre.mermaid-expanded > code.mermaid {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+pre.mermaid-expanded > code.mermaid > svg {
+  max-width: 100% !important;
+  max-height: 100% !important;
 }
 
 /*mermaid text bold effect*/

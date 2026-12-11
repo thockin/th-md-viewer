@@ -152,9 +152,11 @@ Alternatively diagrams can be wrapped in HTML tags:
 </code></pre>
 ```
 
-- resize the diagram container vertically by dragging the bottom right corner of the code block up or down
-- zoom in and out by holding down the Shift key and then using your mouse wheel
+- zoom in/out (`+` / `−`), reset (`100%`), or expand fullscreen (`⤢` / `Esc`) via the top-right diagram controls
+- zoom with `Ctrl`/`Cmd` + mouse wheel (or trackpad pinch-to-zoom)
+- scroll horizontally with `Shift` + mouse wheel (wheel-up scrolls right, wheel-down scrolls left)
 - pan by holding down the left mouse button and drag in any direction
+- resize the diagram container vertically by dragging the bottom right corner of the code block up or down
 
 ## Syntax
 

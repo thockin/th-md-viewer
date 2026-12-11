@@ -2,6 +2,13 @@
 ;(() => {
   var current = ''
 
+  var stop = () => {
+    if (state.reload.interval) {
+      clearInterval(state.reload.interval)
+      state.reload.interval = null
+    }
+  }
+
   var response = (md) => {
     if (!current) {
       current = md
@@ -21,18 +28,29 @@
   }
 
   var get = () => {
+    if (!chrome.runtime || !chrome.runtime.id) {
+      stop()
+      return
+    }
     if (location.protocol === 'file:') {
-      chrome.runtime.sendMessage({
-        message: 'autoreload',
-      }, (res) => {
-        if (!res || res.err) {
-          console.error(res && res.err)
-          clearInterval(state.reload.interval)
-        }
-        else {
-          response(res.body)
-        }
-      })
+      try {
+        chrome.runtime.sendMessage({
+          message: 'autoreload',
+        }, (res) => {
+          if (chrome.runtime.lastError || !res || res.err) {
+            if (res && res.err) {
+              console.error(res.err)
+            }
+            stop()
+          }
+          else {
+            response(res.body)
+          }
+        })
+      }
+      catch (err) {
+        stop()
+      }
     }
     else {
       var url = new URL(location.href)
@@ -43,11 +61,11 @@
       }
       catch (err) {
         console.error(err)
-        clearInterval(state.reload.interval)
+        stop()
       }
     }
   }
 
-  get()
   state.reload.interval = setInterval(get, state.reload.ms)
+  get()
 })()
