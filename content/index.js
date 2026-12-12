@@ -148,6 +148,10 @@ var onupdate = {
 var update = (update) => {
   scroll(update)
 
+  if (typeof tables !== 'undefined') {
+    tables.render()
+  }
+
   if (state.content.syntax) {
     setTimeout(() => Prism.highlightAll(), 20)
   }
