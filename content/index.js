@@ -110,9 +110,15 @@ chrome.runtime.onMessage.addListener((req, sender, sendResponse) => {
   else if (req.message === 'theme') {
     state.theme = req.theme
     m.redraw()
+    if (typeof resize !== 'undefined') {
+      setTimeout(() => resize.refresh(), 50)
+    }
   }
   else if (req.message === 'themes') {
     state.themes = req.themes
+    if (typeof resize !== 'undefined') {
+      resize.reset()
+    }
     m.redraw()
   }
   else if (req.message === 'raw') {
@@ -150,6 +156,10 @@ var update = (update) => {
 
   if (typeof tables !== 'undefined') {
     tables.render()
+  }
+
+  if (typeof resize !== 'undefined') {
+    resize.init()
   }
 
   if (state.content.syntax) {

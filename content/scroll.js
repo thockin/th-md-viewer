@@ -140,6 +140,7 @@ var scroll = (() => {
 
       if ($('#_html')) $('#_html').style.visibility = 'visible'
       if ($('#_toc') && !state.raw) $('#_toc').style.visibility = 'visible'
+      if (typeof resize !== 'undefined') resize.refresh()
     })
   }
 })()
